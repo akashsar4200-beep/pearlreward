@@ -430,6 +430,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
               { data: payoutRows },
               { data: referralRows },
               { data: notifRows },
+              { data: ownLoginRows },
             ] = await Promise.all([
               supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
               supabase
@@ -452,6 +453,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
                 .select("*")
                 .eq("user_id", uid)
                 .order("created_at", { ascending: false }),
+              supabase
+                .from("user_login_logs")
+                .select("*")
+                .eq("user_id", uid)
+                .order("created_at", { ascending: false })
+                .limit(5),
             ]);
 
             if (!active) return;
@@ -483,6 +490,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             if (payoutRows) setPayouts(payoutRows as PayoutRequest[]);
             if (referralRows) setReferrals(referralRows as Referral[]);
             if (notifRows) setNotifications(notifRows as UserNotification[]);
+            if (ownLoginRows && ownLoginRows.length > 0) {
+              setLoginLogs(ownLoginRows as LoginLog[]);
+            }
 
             if (resolvedProfile.role === "admin") {
               const [
