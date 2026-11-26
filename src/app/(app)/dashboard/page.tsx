@@ -6,6 +6,7 @@ import {
   Bell,
   Clock,
   Flame,
+  ShieldAlert,
   Sparkles,
   Star,
   UserCheck,
@@ -15,6 +16,13 @@ import { CategoryIcon } from "@/components/app/category-icon";
 import { SurveyModal } from "@/components/app/survey-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { useAppState } from "@/context/app-state-context";
 import { formatCurrency } from "@/lib/utils";
@@ -27,11 +35,23 @@ export default function DashboardPage() {
     profile,
     surveys,
     completions,
+    loginLogs,
     updateProfileSettings,
     pushToast,
   } = useAppState();
   const [sortBy, setSortBy] = useState<SortMode>("best");
   const [activeSurvey, setActiveSurvey] = useState<Survey | null>(null);
+  const [vpnWarningDismissed, setVpnWarningDismissed] = useState(false);
+
+  const latestUserLog = useMemo(
+    () => loginLogs.find((log) => log.user_id === profile.id),
+    [loginLogs, profile.id]
+  );
+
+  const isVpnWarningTriggered =
+    Boolean(profile.is_vpn_flagged) || latestUserLog?.status === "flagged";
+
+  const showVpnWarningPopup = isVpnWarningTriggered && !vpnWarningDismissed;
 
   const isSecurityBlocked =
     profile.is_banned ||
@@ -255,6 +275,40 @@ export default function DashboardPage() {
         survey={activeSurvey}
         onClose={() => setActiveSurvey(null)}
       />
+
+      <Dialog
+        open={showVpnWarningPopup}
+        onOpenChange={(open) => {
+          if (!open) setVpnWarningDismissed(true);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-600">
+              <ShieldAlert className="h-6 w-6" />
+            </div>
+            <DialogTitle className="text-xl text-[#111827]">
+              Security Notice
+            </DialogTitle>
+            <DialogDescription className="pt-1 text-base font-semibold text-rose-700">
+              You are using a VPN or residential proxy
+            </DialogDescription>
+          </DialogHeader>
+          <p className="text-sm text-[#4B5563]">
+            Please disable any VPN, residential proxy, or anonymizer on your
+            network to continue taking surveys and receiving payouts without
+            interruption.
+          </p>
+          <div className="mt-4 flex justify-end">
+            <Button
+              variant="primary"
+              onClick={() => setVpnWarningDismissed(true)}
+            >
+              I Understand
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
